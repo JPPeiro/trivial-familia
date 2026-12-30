@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trivial Pursuit - Edición Familia</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --q-font-family: 'Inter', sans-serif;
+      --q-font-size: 0.88rem;
+      --a-font-size: 1.05rem;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% -10%, #1c2233 0%, #0d1017 55%, #07080c 100%);
+      min-height: 100vh;
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+    body.theme-light {
+      background: radial-gradient(circle at 50% -10%, #f5f2eb 0%, #e9e4d9 60%, #dfd9cc 100%);
+      color: #1c1917;
+    }
+    body.theme-light .panel-surface {
+      background: rgba(255, 253, 249, 0.92);
+      border-color: rgba(28, 25, 23, 0.12);
+      box-shadow: 0 20px 50px rgba(28, 25, 23, 0.08);
+    }
+    body.theme-light .text-main {
+      color: #1c1917;
+    }
+    body.theme-light .text-muted {
+      color: #57534e;
+    }
+    body.theme-light .btn-primary {
+      background: #1c1917;
+      color: #f8f6f2;
+    }
+    body.theme-light .btn-primary:hover {
+      background: #292524;
+    }
+    body.theme-light .btn-secondary {
+      background: rgba(28, 25, 23, 0.06);
+      border-color: rgba(28, 25, 23, 0.15);
+      color: #1c1917;
+    }
+    body.theme-light .btn-secondary:hover {
+      background: rgba(28, 25, 23, 0.11);
+    }
+    body.theme-light .option-control {
+      background: rgba(28, 25, 23, 0.04);
+      border-color: rgba(28, 25, 23, 0.16);
+      color: #1c1917;
+    }
+    body.theme-light .diff-btn-idle {
+      background: rgba(28, 25, 23, 0.03);
+      border-color: rgba(28, 25, 23, 0.12);
+    }
+    body.theme-light .diff-btn-idle:hover {
+      background: rgba(28, 25, 23, 0.07);
+    }
+    body.theme-light .stat-box {
+      background: rgba(28, 25, 23, 0.04);
+      border-color: rgba(28, 25, 23, 0.1);
+    }
+    /* Estilos adaptativos de las cartas según el tema (Oscuro por defecto) */
+    .card-surface {
+      background-color: #141926;
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #f8f6f2;
+    }
+    .card-surface-back {
+      border-color: rgba(251, 191, 36, 0.3);
+    }
+    .card-header-border {
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+    .card-title-front {
+      color: #f8f6f2;
+    }
+    .card-title-back {
+      color: #fcd34d;
+    }
+    .card-item {
+      background-color: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+    .card-item-text {
+      color: #f8f6f2;
+    }
+    /* Overrides cuando está activo el modo claro */
+    body.theme-light .card-surface {
+      background-color: #f8f6f2;
+      border-color: rgba(214, 211, 209, 0.9);
+      color: #1c1917;
+    }
+    body.theme-light .card-surface-back {
+      border-color: rgba(180, 83, 9, 0.35);
+    }
+    body.theme-light .card-header-border {
+      border-color: rgba(214, 211, 209, 0.8);
+    }
+    body.theme-light .card-title-front {
+      color: #292524;
+    }
+    body.theme-light .card-title-back {
+      color: #92400e;
+    }
+    body.theme-light .card-item {
+      background-color: #ffffff;
+      border-color: rgba(231, 229, 228, 0.9);
+      box-shadow: 0 1px 2px rgba(28, 25, 23, 0.05);
+    }
+    body.theme-light .card-item-text {
+      color: #292524;
+    }
+    .font-serif-title {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+    /* Tipografía dinámica conectada a Opciones */
+    .question-text {
+      font-family: var(--q-font-family);
+      font-size: var(--q-font-size);
+      line-height: 1.45;
+    }
+    .answer-text {
+      font-size: var(--a-font-size);
+      line-height: 1.35;
+    }
+
+    /* Animaciones de transición entre vistas */
+    .view-section {
+      display: none;
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+    .view-section.active {
+      display: flex;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Efecto 3D Flip para la Carta de Trivial */
+    .perspective-1000 {
+      perspective: 1200px;
+    }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+    .card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      width: 100%;
+    }
+    .card-back {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      transform: rotateY(180deg);
+    }
+
+    /* Efecto de cambio de carta (deslizamiento lateral elegante) */
+    .card-swap-out {
+      animation: swapOut 0.22s ease-in forwards;
+    }
+    .card-swap-in {
+      animation: swapIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes swapOut {
+      0% { transform: translateX(0) scale(1); opacity: 1; }
+      100% { transform: translateX(-28px) scale(0.96); opacity: 0; }
+    }
+    @keyframes swapIn {
+      0% { transform: translateX(28px) scale(0.96); opacity: 0; }
+      100% { transform: translateX(0) scale(1); opacity: 1; }
+    }
+
+    /* Animación de entrada para la pantalla de estadísticas */
+    .stats-pop-in {
+      animation: statsPop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes statsPop {
+      0% { opacity: 0; transform: translateY(20px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Mejora de responsividad en pantallas horizontales bajas (móvil landscape) */
+    @media (orientation: landscape) and (max-height: 560px) {
+      body {
+        padding: 0.5rem 1rem;
+      }
+      #view-home {
+        padding-top: 1.25rem;
+        padding-bottom: 1.25rem;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-100 flex flex-col items-center justify-center p-3 sm:p-5 md:p-6 overflow-x-hidden">
+
+  <!-- Contenedor principal centrado (se ensancha en landscape/tablet para la cuadrícula de 2 columnas) -->
+  <div class="w-full max-w-lg landscape:max-w-4xl lg:max-w-4xl mx-auto relative">
+
+    <!-- ========================================== -->
+    <!-- PANTALLA 1: INICIO (HOME)                  -->
+    <!-- ========================================== -->
+    <section id="view-home" class="view-section panel-surface active flex-col items-center text-center py-10 px-6 sm:px-10 max-w-md mx-auto w-full bg-[#111520]/80 backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl">
+      <!-- Icono decorativo del Quesito de 6 colores en tonos joya -->
+      <div class="w-20 h-20 sm:w-24 sm:h-24 mb-5 drop-shadow-xl">
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <!-- Azul zafiro: Geografía -->
+          <path d="M50,50 L50,6 A44,44 0 0,1 88.1,28 Z" fill="#1e40af" stroke="#111520" stroke-width="2.5"/>
+          <!-- Ciruela: Arte y Literatura -->
+          <path d="M50,50 L88.1,28 A44,44 0 0,1 88.1,72 Z" fill="#6b21a8" stroke="#111520" stroke-width="2.5"/>
+          <!-- Oro viejo: Historia -->
+          <path d="M50,50 L88.1,72 A44,44 0 0,1 50,94 Z" fill="#b45309" stroke="#111520" stroke-width="2.5"/>
+          <!-- Terracota: Deportes y Pasatiempos -->
+          <path d="M50,50 L50,94 A44,44 0 0,1 11.9,72 Z" fill="#c2410c" stroke="#111520" stroke-width="2.5"/>
+          <!-- Verde bosque: Ciencias y Naturaleza -->
+          <path d="M50,50 L11.9,72 A44,44 0 0,1 11.9,28 Z" fill="#166534" stroke="#111520" stroke-width="2.5"/>
+          <!-- Burdeos: Entretenimiento -->
+          <path d="M50,50 L11.9,28 A44,44 0 0,1 50,6 Z" fill="#9d174d" stroke="#111520" stroke-width="2.5"/>
+          <!-- Centro -->
+          <circle cx="50" cy="50" r="7.5" fill="#111520"/>
+          <circle cx="50" cy="50" r="3" fill="#d4af37"/>
+        </svg>
+      </div>
+
+      <!-- Título -->
+      <h1 class="font-serif-title text-main text-5xl sm:text-6xl font-bold tracking-tight text-[#f8f6f2] drop-shadow-sm">
+        Trivial
+      </h1>
+      <div class="flex items-center gap-3 w-full max-w-[200px] my-2">
+        <span class="h-px flex-1 bg-amber-400/40"></span>
+        <p class="text-[10px] sm:text-xs uppercase tracking-[0.32em] font-semibold text-amber-500">
+          Edición Familia
+        </p>
+        <span class="h-px flex-1 bg-amber-400/40"></span>
+      </div>
+
+      <!-- Badge de dificultad actual -->
+      <div class="stat-box inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-muted text-slate-300 mt-4 mb-9">
+        <span class="w-2 h-2 rounded-full bg-amber-400" id="home-diff-dot"></span>
+        <span>Dificultad: <strong id="home-diff-label" class="text-main text-white font-semibold">Normal</strong></span>
+      </div>
+
+      <!-- Botones principales -->
+      <div class="w-full flex flex-col gap-3 max-w-xs">
+        <button onclick="navigateTo('game')" class="btn-primary w-full py-3.5 px-6 rounded-xl bg-[#f8f6f2] hover:bg-white text-[#0d1017] font-bold text-sm uppercase tracking-[0.18em] shadow-lg transform active:scale-[0.98] transition flex items-center justify-center gap-2.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          Jugar
+        </button>
+
+        <button onclick="navigateTo('options')" class="btn-secondary w-full py-3.5 px-6 rounded-xl bg-transparent hover:bg-white/5 border border-white/20 text-slate-200 font-semibold text-sm uppercase tracking-[0.18em] transform active:scale-[0.98] transition flex items-center justify-center gap-2.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          Opciones
+        </button>
+      </div>
+    </section>
+
+
+    <!-- ========================================== -->
+    <!-- PANTALLA 2: OPCIONES                       -->
+    <!-- ========================================== -->
+    <section id="view-options" class="view-section panel-surface flex-col py-7 px-6 sm:px-8 max-w-md mx-auto w-full bg-[#111520]/80 backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl">
+      <div class="text-center mb-5">
+        <h2 class="font-serif-title text-main text-3xl font-bold text-[#f8f6f2]">Opciones</h2>
+        <p class="text-xs uppercase tracking-[0.2em] text-muted text-slate-400 mt-1">Dificultad y apariencia</p>
+      </div>
+
+      <!-- Selector visual de dificultad -->
+      <div class="flex flex-col gap-2.5 mb-5" id="difficulty-selector">
+        
+        <!-- Fácil -->
+        <button data-diff="Fácil" onclick="setDifficulty('Fácil')" class="diff-btn diff-btn-idle w-full text-left p-3.5 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] transition flex items-center justify-between cursor-pointer">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-serif-title font-bold text-sm">I</span>
+            <div>
+              <p class="font-semibold text-main text-[#f8f6f2] text-sm tracking-wide">Fácil</p>
+              <p class="text-[11px] text-muted text-slate-400">Cultura general accesible y amena</p>
+            </div>
+          </div>
+          <span class="diff-check w-5 h-5 rounded-full border border-white/25 flex items-center justify-center text-[#0d1017] text-[10px]"></span>
+        </button>
+
+        <!-- Normal (por defecto) -->
+        <button data-diff="Normal" onclick="setDifficulty('Normal')" class="diff-btn w-full text-left p-3.5 rounded-xl border border-amber-400/70 bg-amber-400/10 transition flex items-center justify-between cursor-pointer">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-lg border border-amber-400/50 bg-amber-400/15 text-amber-500 flex items-center justify-center font-serif-title font-bold text-sm">II</span>
+            <div>
+              <p class="font-semibold text-main text-[#f8f6f2] text-sm tracking-wide">Normal</p>
+              <p class="text-[11px] text-muted text-slate-400">El equilibrio clásico de la edición familia</p>
+            </div>
+          </div>
+          <span class="diff-check w-5 h-5 rounded-full border border-amber-400 bg-amber-400 flex items-center justify-center text-[#0d1017] text-[10px]">✓</span>
+        </button>
+
+        <!-- Difícil -->
+        <button data-diff="Difícil" onclick="setDifficulty('Difícil')" class="diff-btn diff-btn-idle w-full text-left p-3.5 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] transition flex items-center justify-between cursor-pointer">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-500 flex items-center justify-center font-serif-title font-bold text-sm">III</span>
+            <div>
+              <p class="font-semibold text-main text-[#f8f6f2] text-sm tracking-wide">Difícil</p>
+              <p class="text-[11px] text-muted text-slate-400">Preguntas exigentes para expertos</p>
+            </div>
+          </div>
+          <span class="diff-check w-5 h-5 rounded-full border border-white/25 flex items-center justify-center text-[#0d1017] text-[10px]"></span>
+        </button>
+
+      </div>
+
+      <!-- Separador -->
+      <div class="h-px bg-white/10 mb-5"></div>
+
+      <!-- Nuevas opciones de personalización -->
+      <div class="flex flex-col gap-4 mb-6">
+        <!-- Tema: Oscuro / Claro -->
+        <div class="flex items-center justify-between gap-3">
+          <label class="text-xs uppercase tracking-[0.15em] font-semibold text-muted text-slate-300">Tema</label>
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl option-control bg-white/5 border border-white/10 w-44">
+            <button id="theme-btn-dark" onclick="setTheme('dark')" class="py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Oscuro</button>
+            <button id="theme-btn-light" onclick="setTheme('light')" class="py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Claro</button>
+          </div>
+        </div>
+
+        <!-- Tamaño de la letra (Desplegable) -->
+        <div class="flex items-center justify-between gap-3">
+          <label for="select-font-size" class="text-xs uppercase tracking-[0.15em] font-semibold text-muted text-slate-300">Tamaño letra</label>
+          <select id="select-font-size" onchange="setFontSize(this.value)" class="option-control w-44 px-3 py-2 rounded-xl bg-[#1a2030] border border-white/15 text-xs font-semibold text-[#f8f6f2] focus:outline-none focus:border-amber-400 cursor-pointer">
+            <option value="small">Pequeño</option>
+            <option value="normal" selected>Normal</option>
+            <option value="large">Grande</option>
+            <option value="xlarge">Muy grande</option>
+          </select>
+        </div>
+
+        <!-- Estilo de letra en las preguntas (Desplegable) -->
+        <div class="flex items-center justify-between gap-3">
+          <label for="select-font-family" class="text-xs uppercase tracking-[0.15em] font-semibold text-muted text-slate-300">Fuente preguntas</label>
+          <select id="select-font-family" onchange="setQuestionFont(this.value)" class="option-control w-44 px-3 py-2 rounded-xl bg-[#1a2030] border border-white/15 text-xs font-semibold text-[#f8f6f2] focus:outline-none focus:border-amber-400 cursor-pointer">
+            <option value="inter" selected>Moderna (Inter)</option>
+            <option value="playfair">Clásica (Playfair)</option>
+            <option value="lora">Editorial (Lora)</option>
+            <option value="dmsans">Limpia (DM Sans)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Botón Volver -->
+      <button onclick="navigateTo('home')" class="btn-secondary w-full py-3.5 px-6 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-[#f8f6f2] text-xs uppercase tracking-[0.2em] font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+        </svg>
+        Volver al Inicio
+      </button>
+    </section>
+
+
+    <!-- ========================================== -->
+    <!-- PANTALLA 3: JUEGO (CARTA DE TRIVIAL 3D)    -->
+    <!-- ========================================== -->
+    <section id="view-game" class="view-section flex-col w-full">
+      
+      <!-- Barra superior -->
+      <div class="flex items-center justify-between mb-3 sm:mb-4 px-1 gap-2">
+        <button onclick="navigateTo('home')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#111520]/80 hover:bg-white/10 border border-white/15 text-slate-200 text-xs uppercase tracking-wider font-semibold transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+          Inicio
+        </button>
+
+        <div class="flex items-center gap-2">
+          <div class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#111520]/80 border border-white/10 text-xs font-medium text-slate-300">
+            <span class="w-2 h-2 rounded-full bg-amber-400" id="game-diff-dot"></span>
+            <strong id="game-diff-label" class="text-white font-semibold">Normal</strong>
+          </div>
+
+          <button onclick="openFinishModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-950/70 hover:bg-rose-900/80 border border-rose-500/40 text-rose-200 text-xs uppercase tracking-wider font-semibold transition cursor-pointer">
+            Terminar
+          </button>
+        </div>
+      </div>
+
+      <!-- Contenedor de la Carta con efecto 3D Flip -->
+      <div class="perspective-1000 w-full mb-4 sm:mb-5" id="card-wrapper">
+        <div id="trivial-card" class="card-inner cursor-pointer" onclick="flipCard()">
+          
+          <!-- CARA FRONTAL: PREGUNTAS -->
+          <div class="card-face card-surface rounded-2xl p-3 sm:p-5 shadow-2xl border">
+            <!-- Cabecera de la tarjeta -->
+            <div class="flex items-center justify-between px-1 pb-2.5 mb-3 border-b card-header-border">
+              <span class="font-serif-title card-title-front text-base sm:text-lg font-bold tracking-wide">Preguntas</span>
+              <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.18em] font-medium text-muted text-slate-400">Toca para girar</span>
+            </div>
+            <!-- Contenedor de las 6 filas (1 col en vertical, 2 cols en horizontal/tablet) -->
+            <div id="questions-list" class="grid grid-cols-1 landscape:grid-cols-2 lg:grid-cols-2 gap-2.5 sm:gap-3">
+              <!-- Se rellena dinámicamente con JS -->
+            </div>
+          </div>
+
+          <!-- CARA TRASERA: RESPUESTAS -->
+          <div class="card-face card-back card-surface card-surface-back rounded-2xl p-3 sm:p-5 shadow-2xl border flex flex-col">
+            <!-- Cabecera de la tarjeta -->
+            <div class="flex items-center justify-between px-1 pb-2.5 mb-3 border-b card-header-border">
+              <span class="font-serif-title card-title-back text-base sm:text-lg font-bold tracking-wide">Respuestas</span>
+              <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.18em] font-medium text-muted text-slate-400">Toca para volver</span>
+            </div>
+            <!-- Contenedor de las 6 filas (1 col en vertical, 2 cols en horizontal/tablet) -->
+            <div id="answers-list" class="grid grid-cols-1 landscape:grid-cols-2 lg:grid-cols-2 gap-2.5 sm:gap-3 flex-1">
+              <!-- Se rellena dinámicamente con JS -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Controles inferiores -->
+      <div class="grid grid-cols-2 gap-3 w-full max-w-lg mx-auto">
+        <button onclick="flipCard()" id="btn-flip" class="btn-primary py-3.5 px-4 rounded-xl bg-[#f8f6f2] hover:bg-white text-[#0d1017] font-bold text-xs sm:text-sm uppercase tracking-[0.12em] shadow-lg transform active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span id="flip-btn-text">Ver Respuestas</span>
+        </button>
+
+        <button onclick="nextCard()" id="btn-next-card" class="btn-secondary py-3.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[#f8f6f2] font-semibold text-xs sm:text-sm uppercase tracking-[0.12em] shadow-lg transform active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+          </svg>
+          Cambiar pregunta
+        </button>
+      </div>
+
+    </section>
+
+    <!-- ========================================== -->
+    <!-- PANTALLA 4: ESTADÍSTICAS FINALES           -->
+    <!-- ========================================== -->
+    <section id="view-stats" class="view-section panel-surface flex-col items-center text-center py-9 px-6 sm:px-8 max-w-md mx-auto w-full bg-[#111520]/80 backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl">
+      <p class="text-[11px] uppercase tracking-[0.28em] text-amber-500 font-semibold mb-2">Resumen</p>
+      <h2 class="font-serif-title text-main text-3xl font-bold text-[#f8f6f2] mb-1">Partida terminada</h2>
+      <p class="text-xs text-muted text-slate-400 mb-7">Estadísticas de vuestra sesión familiar</p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full mb-8">
+        <div class="stat-box bg-white/[0.04] border border-white/10 rounded-xl p-4">
+          <p class="text-[10px] uppercase tracking-[0.18em] text-muted text-slate-400 font-semibold mb-1.5">Tiempo</p>
+          <p id="stat-time" class="font-serif-title text-main text-xl font-bold text-[#f8f6f2]">00:00</p>
+        </div>
+        <div class="stat-box bg-white/[0.04] border border-white/10 rounded-xl p-4">
+          <p class="text-[10px] uppercase tracking-[0.18em] text-muted text-slate-400 font-semibold mb-1.5">Cartas</p>
+          <p id="stat-cards" class="font-serif-title text-main text-xl font-bold text-[#f8f6f2]">0</p>
+        </div>
+        <div class="stat-box bg-white/[0.04] border border-white/10 rounded-xl p-4">
+          <p class="text-[10px] uppercase tracking-[0.18em] text-muted text-slate-400 font-semibold mb-1.5">Nivel</p>
+          <p id="stat-diff" class="font-serif-title text-main text-xl font-bold text-[#f8f6f2]">Normal</p>
+        </div>
+      </div>
+
+      <button onclick="navigateTo('home')" class="btn-primary w-full py-3.5 px-6 rounded-xl bg-[#f8f6f2] hover:bg-white text-[#0d1017] text-xs uppercase tracking-[0.2em] font-bold shadow-lg transition cursor-pointer">
+        Volver al Inicio
+      </button>
+    </section>
+
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: CONTINUAR O NUEVA PARTIDA           -->
+  <!-- ========================================== -->
+  <div id="resume-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm bg-[#111520] border border-white/15 rounded-2xl p-6 shadow-2xl text-center">
+      <h3 class="font-serif-title text-2xl font-bold text-[#f8f6f2] mb-2">Partida en curso</h3>
+      <p class="text-sm text-slate-300 mb-6">
+        Tienes una partida guardada en dificultad <strong id="resume-modal-diff" class="text-amber-300">Normal</strong>. ¿Qué prefieres hacer?
+      </p>
+      <div class="flex flex-col gap-2.5">
+        <button onclick="continueSavedGame()" class="w-full py-3.5 px-4 rounded-xl bg-[#f8f6f2] hover:bg-white text-[#0d1017] text-xs uppercase tracking-[0.16em] font-bold shadow-lg transition cursor-pointer">
+          Continuar partida
+        </button>
+        <button onclick="startNewGameFromModal()" class="w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[#f8f6f2] text-xs uppercase tracking-[0.16em] font-semibold transition cursor-pointer">
+          Nueva partida
+        </button>
+        <button onclick="closeResumeModal()" class="w-full py-2 text-xs font-medium text-slate-400 hover:text-slate-200 transition cursor-pointer">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: CONFIRMAR TERMINAR PARTIDA          -->
+  <!-- ========================================== -->
+  <div id="finish-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm bg-[#111520] border border-white/15 rounded-2xl p-6 shadow-2xl text-center">
+      <h3 class="font-serif-title text-2xl font-bold text-[#f8f6f2] mb-2">¿Terminar partida?</h3>
+      <p class="text-sm text-slate-300 mb-6">
+        ¿Estás seguro de que quieres terminar la partida actual y ver las estadísticas?
+      </p>
+      <div class="flex flex-col gap-2.5">
+        <button onclick="confirmFinishGame()" class="w-full py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs uppercase tracking-[0.16em] font-bold shadow-lg transition cursor-pointer">
+          Sí, terminar
+        </button>
+        <button onclick="closeFinishModal()" class="w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[#f8f6f2] text-xs uppercase tracking-[0.16em] font-semibold transition cursor-pointer">
+          Seguir jugando
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Banco de preguntas separado -->
+  <script src="questions.js"></script>
+
+  <script>
+    // Categorías oficiales con paleta de tonos joya elegantes (sin emojis)
+    const CATEGORIES = [
+      { key: 'geografia', name: 'Geografía', dot: 'bg-blue-800', accent: 'border-l-blue-800', labelLight: 'text-blue-900', labelDark: 'text-blue-300' },
+      { key: 'entretenimiento', name: 'Entretenimiento', dot: 'bg-rose-800', accent: 'border-l-rose-800', labelLight: 'text-rose-900', labelDark: 'text-rose-300' },
+      { key: 'historia', name: 'Historia', dot: 'bg-amber-700', accent: 'border-l-amber-700', labelLight: 'text-amber-800', labelDark: 'text-amber-300' },
+      { key: 'arte', name: 'Arte y Literatura', dot: 'bg-purple-800', accent: 'border-l-purple-800', labelLight: 'text-purple-900', labelDark: 'text-purple-300' },
+      { key: 'ciencias', name: 'Ciencias y Naturaleza', dot: 'bg-emerald-800', accent: 'border-l-emerald-800', labelLight: 'text-emerald-900', labelDark: 'text-emerald-300' },
+      { key: 'deportes', name: 'Deportes y Pasatiempos', dot: 'bg-orange-700', accent: 'border-l-orange-700', labelLight: 'text-orange-900', labelDark: 'text-orange-300' }
+    ];
+
+    const STORAGE_KEY_SETTINGS = 'trivial_familia_settings_v1';
+    const STORAGE_KEY_GAME = 'trivial_familia_active_game_v1';
+
+    // Estado de la aplicación
+    let currentDifficulty = 'Normal'; // Preferencia seleccionada en Opciones
+    let currentTheme = 'dark';        // 'dark' | 'light'
+    let currentFontSize = 'normal';   // 'small' | 'normal' | 'large' | 'xlarge'
+    let currentQuestionFont = 'inter';// 'inter' | 'playfair' | 'lora' | 'dmsans'
+    let activeGame = null;            // Estado guardado de la partida en curso
+    let isFlipped = false;
+
+    // Control de transición de cambio de carta (evita saltos por pulsaciones rápidas)
+    let isSwapping = false;
+    let swapTimeoutId = null;
+
+    // Control del cronómetro activo (solo cuenta con pantalla encendida y app visible)
+    let timerInterval = null;
+    let lastTickMs = null;
+
+    const FONT_SIZES = {
+      small:  { q: '0.78rem', a: '0.92rem' },
+      normal: { q: '0.88rem', a: '1.05rem' },
+      large:  { q: '1.02rem', a: '1.2rem'  },
+      xlarge: { q: '1.16rem', a: '1.35rem' }
+    };
+
+    const QUESTION_FONTS = {
+      inter:    "'Inter', sans-serif",
+      playfair: "'Playfair Display', Georgia, serif",
+      lora:     "'Lora', Georgia, serif",
+      dmsans:   "'DM Sans', sans-serif"
+    };
+
+    // Algoritmo Fisher-Yates para barajar aleatoriamente
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function formatTime(totalSeconds) {
+      const sec = Math.floor(totalSeconds);
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify({
+          difficulty: currentDifficulty,
+          theme: currentTheme,
+          fontSize: currentFontSize,
+          questionFont: currentQuestionFont
+        }));
+      } catch (e) {}
+    }
+
+    function loadSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_SETTINGS));
+        if (saved && typeof saved === 'object') {
+          if (saved.difficulty) currentDifficulty = saved.difficulty;
+          if (saved.theme) currentTheme = saved.theme;
+          if (saved.fontSize) currentFontSize = saved.fontSize;
+          if (saved.questionFont) currentQuestionFont = saved.questionFont;
+        }
+      } catch (e) {}
+    }
+
+    function setTheme(theme) {
+      currentTheme = theme;
+      document.body.classList.toggle('theme-light', theme === 'light');
+      const btnDark = document.getElementById('theme-btn-dark');
+      const btnLight = document.getElementById('theme-btn-light');
+      if (btnDark && btnLight) {
+        if (theme === 'dark') {
+          btnDark.className = 'py-1.5 rounded-lg text-xs font-semibold bg-amber-400 text-[#0d1017] transition cursor-pointer';
+          btnLight.className = 'py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+        } else {
+          btnLight.className = 'py-1.5 rounded-lg text-xs font-semibold bg-[#1c1917] text-[#f8f6f2] transition cursor-pointer';
+          btnDark.className = 'py-1.5 rounded-lg text-xs font-semibold text-stone-500 hover:text-stone-800 transition cursor-pointer';
+        }
+      }
+      saveSettings();
+    }
+
+    function setFontSize(sizeKey) {
+      if (!FONT_SIZES[sizeKey]) return;
+      currentFontSize = sizeKey;
+      document.documentElement.style.setProperty('--q-font-size', FONT_SIZES[sizeKey].q);
+      document.documentElement.style.setProperty('--a-font-size', FONT_SIZES[sizeKey].a);
+      const sel = document.getElementById('select-font-size');
+      if (sel) sel.value = sizeKey;
+      saveSettings();
+    }
+
+    function setQuestionFont(fontKey) {
+      if (!QUESTION_FONTS[fontKey]) return;
+      currentQuestionFont = fontKey;
+      document.documentElement.style.setProperty('--q-font-family', QUESTION_FONTS[fontKey]);
+      const sel = document.getElementById('select-font-family');
+      if (sel) sel.value = fontKey;
+      saveSettings();
+    }
+
+    function saveGame() {
+      try {
+        if (activeGame) {
+          localStorage.setItem(STORAGE_KEY_GAME, JSON.stringify(activeGame));
+        } else {
+          localStorage.removeItem(STORAGE_KEY_GAME);
+        }
+      } catch (e) {}
+    }
+
+    function loadSavedGame() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_GAME);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || !parsed.currentCard || !parsed.decks || typeof parsed.decks !== 'object') {
+          return null;
+        }
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function cancelPendingSwap() {
+      if (swapTimeoutId) {
+        clearTimeout(swapTimeoutId);
+        swapTimeoutId = null;
+      }
+      isSwapping = false;
+      const wrapper = document.getElementById('card-wrapper');
+      if (wrapper) {
+        wrapper.classList.remove('card-swap-in', 'card-swap-out');
+      }
+    }
+
+    function getDeckForCategory(diff, catKey) {
+      const bank = (window.TRIVIAL_QUESTIONS && window.TRIVIAL_QUESTIONS[diff]) || {};
+      const list = Array.isArray(bank[catKey]) ? bank[catKey] : [];
+      return shuffleArray(list);
+    }
+
+    // Genera una nueva carta sacando la siguiente pregunta no repetida de cada categoría
+    function drawNextCardData() {
+      const card = {};
+      if (!activeGame.decks || typeof activeGame.decks !== 'object') {
+        activeGame.decks = {};
+      }
+      CATEGORIES.forEach(cat => {
+        if (!Array.isArray(activeGame.decks[cat.key]) || activeGame.decks[cat.key].length === 0) {
+          // Cuando se acaban las preguntas de esa categoría, se vuelve a barajar todo
+          activeGame.decks[cat.key] = getDeckForCategory(activeGame.difficulty, cat.key);
+        }
+        card[cat.key] = activeGame.decks[cat.key].pop() || { q: 'Sin preguntas', a: '-' };
+      });
+      return card;
+    }
+
+    function createNewGame(diff) {
+      const decks = {};
+      CATEGORIES.forEach(cat => {
+        decks[cat.key] = getDeckForCategory(diff, cat.key);
+      });
+      activeGame = {
+        difficulty: diff,
+        decks,
+        currentCard: null,
+        cardsViewed: 0,
+        elapsedSeconds: 0,
+        startedAt: Date.now()
+      };
+      activeGame.currentCard = drawNextCardData();
+      activeGame.cardsViewed = 1;
+      saveGame();
+    }
+
+    // Cronómetro activo
+    function startActiveTimer() {
+      stopActiveTimer();
+      const gameView = document.getElementById('view-game');
+      if (!activeGame || !gameView.classList.contains('active') || document.hidden) return;
+      lastTickMs = Date.now();
+      timerInterval = setInterval(() => {
+        if (!activeGame || document.hidden) return;
+        const now = Date.now();
+        activeGame.elapsedSeconds += (now - lastTickMs) / 1000;
+        lastTickMs = now;
+        saveGame();
+      }, 1000);
+    }
+
+    function stopActiveTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      if (activeGame && lastTickMs) {
+        activeGame.elapsedSeconds += (Date.now() - lastTickMs) / 1000;
+        lastTickMs = null;
+        saveGame();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopActiveTimer();
+      } else {
+        startActiveTimer();
+      }
+    });
+    window.addEventListener('pagehide', stopActiveTimer);
+    window.addEventListener('beforeunload', stopActiveTimer);
+
+    // Navegación entre pantallas
+    function navigateTo(view) {
+      cancelPendingSwap();
+      if (view === 'game') {
+        const saved = loadSavedGame();
+        if (saved && saved.currentCard) {
+          activeGame = saved;
+          document.getElementById('resume-modal-diff').textContent = activeGame.difficulty;
+          document.getElementById('resume-modal').classList.remove('hidden');
+          return;
+        }
+        createNewGame(currentDifficulty);
+        openGameScreen();
+        return;
+      }
+
+      stopActiveTimer();
+      document.querySelectorAll('.view-section').forEach(section => {
+        section.classList.remove('active');
+      });
+      const target = document.getElementById(`view-${view}`);
+      if (target) target.classList.add('active');
+    }
+
+    function openGameScreen() {
+      document.querySelectorAll('.view-section').forEach(section => {
+        section.classList.remove('active');
+      });
+      document.getElementById('view-game').classList.add('active');
+      updateDifficultyBadgeUI('game', activeGame.difficulty);
+      isFlipped = false;
+      updateFlipUI();
+      renderCard();
+      startActiveTimer();
+    }
+
+    function closeResumeModal() {
+      document.getElementById('resume-modal').classList.add('hidden');
+    }
+
+    function continueSavedGame() {
+      closeResumeModal();
+      // Mantiene siempre la dificultad en la que se empezó la partida guardada
+      openGameScreen();
+    }
+
+    function startNewGameFromModal() {
+      closeResumeModal();
+      createNewGame(currentDifficulty);
+      openGameScreen();
+    }
+
+    function openFinishModal() {
+      document.getElementById('finish-modal').classList.remove('hidden');
+    }
+
+    function closeFinishModal() {
+      document.getElementById('finish-modal').classList.add('hidden');
+    }
+
+    function confirmFinishGame() {
+      closeFinishModal();
+      finishGame();
+    }
+
+    function finishGame() {
+      cancelPendingSwap();
+      stopActiveTimer();
+      const diff = activeGame ? activeGame.difficulty : currentDifficulty;
+      const cards = activeGame ? activeGame.cardsViewed : 0;
+      const time = activeGame ? activeGame.elapsedSeconds : 0;
+
+      document.getElementById('stat-time').textContent = formatTime(time);
+      document.getElementById('stat-cards').textContent = cards;
+      document.getElementById('stat-diff').textContent = diff;
+
+      activeGame = null;
+      saveGame();
+
+      document.querySelectorAll('.view-section').forEach(section => {
+        section.classList.remove('active');
+      });
+      const statsView = document.getElementById('view-stats');
+      statsView.classList.remove('stats-pop-in');
+      void statsView.offsetWidth; // Reiniciar animación
+      statsView.classList.add('active', 'stats-pop-in');
+    }
+
+    // Renderizar la carta actual adaptada al tema claro/oscuro
+    function renderCard() {
+      if (!activeGame || !activeGame.currentCard) return;
+      const cardData = activeGame.currentCard;
+      const qContainer = document.getElementById('questions-list');
+      const aContainer = document.getElementById('answers-list');
+
+      qContainer.innerHTML = '';
+      aContainer.innerHTML = '';
+
+      const isLight = currentTheme === 'light';
+
+      CATEGORIES.forEach(cat => {
+        const item = cardData[cat.key] || { q: 'Sin preguntas', a: '-' };
+        const qText = item.q != null ? item.q : 'Sin preguntas';
+        const aText = item.a != null ? item.a : '-';
+        const labelColor = isLight ? cat.labelLight : cat.labelDark;
+
+        // Tarjeta de Pregunta
+        const qRow = document.createElement('div');
+        qRow.className = `card-item flex flex-col justify-between p-3 sm:p-3.5 rounded-xl border border-l-[3px] ${cat.accent}`;
+        qRow.innerHTML = `
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="w-1.5 h-1.5 rounded-full ${cat.dot}"></span>
+            <span class="text-[10px] font-bold uppercase tracking-[0.16em] ${labelColor}">${cat.name}</span>
+          </div>
+          <p class="question-text card-item-text font-medium"></p>
+        `;
+        qRow.querySelector('.question-text').textContent = qText;
+        qContainer.appendChild(qRow);
+
+        // Tarjeta de Respuesta
+        const aRow = document.createElement('div');
+        aRow.className = `card-item flex flex-col justify-center p-3 sm:p-3.5 rounded-xl border border-l-[3px] ${cat.accent}`;
+        aRow.innerHTML = `
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="w-1.5 h-1.5 rounded-full ${cat.dot}"></span>
+            <span class="text-[10px] font-semibold uppercase tracking-[0.16em] ${labelColor}">${cat.name}</span>
+          </div>
+          <p class="font-serif-title answer-text card-item-text font-semibold"></p>
+        `;
+        aRow.querySelector('.answer-text').textContent = aText;
+        aContainer.appendChild(aRow);
+      });
+    }
+
+    // Voltear la carta
+    function flipCard() {
+      if (isSwapping) return;
+      isFlipped = !isFlipped;
+      updateFlipUI();
+    }
+
+    function updateFlipUI() {
+      const cardEl = document.getElementById('trivial-card');
+      const flipText = document.getElementById('flip-btn-text');
+      if (isFlipped) {
+        cardEl.classList.add('is-flipped');
+        flipText.textContent = 'Ver Preguntas';
+      } else {
+        cardEl.classList.remove('is-flipped');
+        flipText.textContent = 'Ver Respuestas';
+      }
+    }
+
+    function updateDifficultyBadgeUI(prefix, diff) {
+      const dotColor = diff === 'Fácil' ? 'bg-green-400' : diff === 'Normal' ? 'bg-yellow-400' : 'bg-rose-500';
+      const labelEl = document.getElementById(`${prefix}-diff-label`);
+      const dotEl = document.getElementById(`${prefix}-diff-dot`);
+      if (labelEl) labelEl.textContent = diff;
+      if (dotEl) dotEl.className = `w-2 h-2 rounded-full ${dotColor}`;
+    }
+
+    // Cambiar nivel de dificultad en Opciones (para nuevas partidas)
+    function setDifficulty(diff) {
+      currentDifficulty = diff;
+      saveSettings();
+
+      // Actualizar estilos de los botones en Opciones
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        const isSelected = btn.dataset.diff === diff;
+        const check = btn.querySelector('.diff-check');
+        if (isSelected) {
+          btn.className = 'diff-btn w-full text-left p-3.5 rounded-xl border border-amber-400/70 bg-amber-400/10 transition flex items-center justify-between cursor-pointer';
+          check.className = 'diff-check w-5 h-5 rounded-full border border-amber-400 bg-amber-400 flex items-center justify-center text-[#0d1017] text-[10px]';
+          check.textContent = '✓';
+        } else {
+          btn.className = 'diff-btn diff-btn-idle w-full text-left p-3.5 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] transition flex items-center justify-between cursor-pointer';
+          check.className = 'diff-check w-5 h-5 rounded-full border border-white/25 flex items-center justify-center text-[#0d1017] text-[10px]';
+          check.textContent = '';
+        }
+      });
+
+      // Actualizar badge de Inicio
+      updateDifficultyBadgeUI('home', diff);
+    }
+
+    // Cambiar a la siguiente carta aleatoria sin repetir con animación de deslizamiento
+    function nextCard() {
+      if (!activeGame || isSwapping) return;
+      isSwapping = true;
+
+      const wrapper = document.getElementById('card-wrapper');
+      wrapper.classList.remove('card-swap-in', 'card-swap-out');
+      void wrapper.offsetWidth; // Reiniciar animación CSS
+      wrapper.classList.add('card-swap-out');
+
+      swapTimeoutId = setTimeout(() => {
+        swapTimeoutId = null;
+        if (!activeGame) {
+          isSwapping = false;
+          return;
+        }
+        // Volver a la cara de preguntas al cambiar de carta
+        isFlipped = false;
+        updateFlipUI();
+
+        activeGame.currentCard = drawNextCardData();
+        activeGame.cardsViewed += 1;
+        saveGame();
+        renderCard();
+
+        wrapper.classList.remove('card-swap-out');
+        void wrapper.offsetWidth;
+        wrapper.classList.add('card-swap-in');
+        isSwapping = false;
+      }, 210);
+    }
+
+    // Inicializar
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSettings();
+      setDifficulty(currentDifficulty);
+      setTheme(currentTheme);
+      setFontSize(currentFontSize);
+      setQuestionFont(currentQuestionFont);
+    });
+
+    // Registrar Service Worker para que sea instalable (PWA) y funcione offline
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
