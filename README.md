@@ -1,6 +1,6 @@
 # Trivial Pursuit — Edición Familia
 
-Aplicación web progresiva (**PWA**) diseñada para jugar al Trivial en familia desde móviles, tablets u ordenadores (tanto en vertical como en horizontal), con una estética elegante, guardado automático de partida y soporte **offline**.
+Aplicación web progresiva (**PWA**) diseñada para jugar al Trivial en familia desde móviles, tablets u ordenadores (tanto en vertical como en horizontal), con guardado automático de partida y soporte **offline**.
 
 ## Enlace de la app
 Disponible en GitHub Pages:  
